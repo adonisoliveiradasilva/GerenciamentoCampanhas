@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { FullscreenModal } from '../../../../components/organisms/fullscreen-modal/fullscreen-modal';
 import { InputComponent } from '../../../../components/atoms/input/input';
 import { Button } from '../../../../components/atoms/button/button';
+import { ToastService } from '../../../../domains/toast/services/toast-service';
 import { IItemVM } from '../../services/item.service';
 
 @Component({
@@ -16,10 +17,11 @@ import { IItemVM } from '../../services/item.service';
 })
 export class DoacaoForm implements OnInit {
   private fb = inject(FormBuilder);
-  
+  private toastService = inject(ToastService);
+
   item = input.required<IItemVM>();
   fechar = output<void>();
-  salvar = output<any>(); 
+  salvar = output<any>();
 
   form!: FormGroup;
 
@@ -51,6 +53,7 @@ export class DoacaoForm implements OnInit {
       this.salvar.emit(this.form.getRawValue());
     } else {
       this.form.markAllAsTouched();
+      this.toastService.show('warning', 'Preencha todos os campos obrigatórios corretamente.');
     }
   }
 }

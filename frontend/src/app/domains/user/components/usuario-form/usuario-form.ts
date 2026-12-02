@@ -6,6 +6,7 @@ import { FullscreenModal } from '../../../../components/organisms/fullscreen-mod
 import { InputComponent } from '../../../../components/atoms/input/input';
 import { Button } from '../../../../components/atoms/button/button';
 import { SelectMini } from '../../../../components/atoms/select-mini/select-mini';
+import { ToastService } from '../../../../domains/toast/services/toast-service';
 import { IUsuarioVM } from '../../../../pages/usuarios/usuarios';
 
 @Component({
@@ -18,11 +19,12 @@ import { IUsuarioVM } from '../../../../pages/usuarios/usuarios';
 })
 export class UsuarioForm implements OnInit {
   private fb = inject(FormBuilder);
+  private toastService = inject(ToastService);
 
   usuario = input<IUsuarioVM | null>(null);
-  
+
   fechar = output<void>();
-  salvar = output<any>(); 
+  salvar = output<any>();
 
   form!: FormGroup;
 
@@ -44,7 +46,7 @@ export class UsuarioForm implements OnInit {
     this.form = this.fb.group({
       id: [null],
       nome: ['', [Validators.required, Validators.minLength(3)]],
-      email: [{ value: '', disabled: editando }, [Validators.required, Validators.email]], 
+      email: [{ value: '', disabled: editando }, [Validators.required, Validators.email]],
       perfil: ['Diacono', Validators.required],
       status: ['ativo', Validators.required]
     });
@@ -53,14 +55,14 @@ export class UsuarioForm implements OnInit {
       this.form.patchValue(this.usuario()!);
     }
   }
-  
+
   get controls() {
     return this.form.controls;
   }
 
   getErrorMessage(fieldName: string): string {
     const control = this.controls[fieldName];
-    
+
     if (control?.errors) {
       if (control.errors['required']) return 'Este campo é obrigatório.';
       if (control.errors['email']) return 'Informe um e-mail válido.';
@@ -77,6 +79,7 @@ export class UsuarioForm implements OnInit {
       this.salvar.emit(this.form.getRawValue());
     } else {
       this.form.markAllAsTouched();
+      this.toastService.show('warning', 'Preencha todos os campos obrigatórios corretamente.');
     }
   }
 }

@@ -24,7 +24,7 @@ export class MeusDados implements OnInit {
   private toastService = inject(ToastService);
 
   public isLoading = signal<boolean>(false);
-  
+
   public dadosForm!: FormGroup;
   public senhaForm!: FormGroup;
 
@@ -33,13 +33,13 @@ export class MeusDados implements OnInit {
 
     this.dadosForm = this.fb.group({
       nome: [usuarioLogado?.name || '', [Validators.required, Validators.minLength(3)]],
-      email: [{ value: usuarioLogado?.email || '', disabled: true }] 
+      email: [{ value: usuarioLogado?.email || '', disabled: true }]
     });
 
     this.senhaForm = this.fb.group({
       senhaAtual: ['', Validators.required],
       novaSenha: ['', [
-        Validators.required, 
+        Validators.required,
         Validators.minLength(8),
         Validators.pattern(/(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])/)
       ]],
@@ -65,11 +65,12 @@ export class MeusDados implements OnInit {
   public salvarDados(): void {
     if (this.dadosForm.invalid) {
       this.dadosForm.markAllAsTouched();
+      this.toastService.show('warning', 'Preencha seu nome corretamente.');
       return;
     }
-    
+
     this.isLoading.set(true);
-    
+
     const payload = {
       nome: this.dadosForm.get('nome')?.value
     };
@@ -77,9 +78,7 @@ export class MeusDados implements OnInit {
     this.userService.updateMeusDados(payload).subscribe({
       next: () => {
         this.isLoading.set(false);
-        
         this.userService.updateUserNameLocal(payload.nome);
-        
         this.toastService.show('success', 'Dados atualizados com sucesso!');
       },
       error: (err) => {
@@ -96,7 +95,7 @@ export class MeusDados implements OnInit {
       this.toastService.show('warning', 'Verifique os critérios da nova senha.');
       return;
     }
-    
+
     this.isLoading.set(true);
 
     const payload = {
@@ -117,18 +116,19 @@ export class MeusDados implements OnInit {
       }
     });
   }
+
   public getErrorMessage(formGroup: FormGroup, fieldName: string): string {
     const control = formGroup.get(fieldName);
     if (control?.errors) {
       if (control.errors['required']) return 'Este campo é obrigatório.';
       if (control.errors['minlength']) return `Mínimo de ${control.errors['minlength'].requiredLength} caracteres.`;
-      
+
       if (control.errors['pattern'] && fieldName === 'novaSenha') {
         const faltam = [];
         if (!this.temMaiuscula) faltam.push('letra maiúscula');
         if (!this.temNumero) faltam.push('número');
         if (!this.temEspecial) faltam.push('caractere especial');
-        
+
         return `Falta: ${faltam.join(', ')}.`;
       }
     }

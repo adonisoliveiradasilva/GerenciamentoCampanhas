@@ -1,9 +1,8 @@
 import { Component, ChangeDetectionStrategy, input, output, inject, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
-import { DatePipe } from '@angular/common';
 
 import { FullscreenModal } from '../../../../components/organisms/fullscreen-modal/fullscreen-modal';
 import { InputComponent } from '../../../../components/atoms/input/input';
@@ -33,21 +32,21 @@ export class ItemForm implements OnInit {
 
   item = input<IItemVM | null>(null);
   fechar = output<void>();
-  salvar = output<any>(); 
+  salvar = output<any>();
 
   form!: FormGroup;
   isEditMode = computed(() => !!this.item());
   isDependenciesLoading = signal(true);
 
-  campanhasOptions = signal<{label: string, value: string}[]>([]);
-  doadoresOptions = signal<{label: string, value: string}[]>([]);
+  campanhasOptions = signal<{ label: string; value: string }[]>([]);
+  doadoresOptions = signal<{ label: string; value: string }[]>([]);
 
   ngOnInit(): void {
     this.form = this.fb.group({
       id: [null],
       nome: ['', [Validators.required, Validators.minLength(2)]],
       descricao: [''],
-      quantidade: [1, [Validators.required, Validators.min(0)]], 
+      quantidade: [1, [Validators.required, Validators.min(0)]],
       dataChegada: ['', Validators.required],
       lugarPego: [''],
       horaPego: [''],
@@ -68,27 +67,27 @@ export class ItemForm implements OnInit {
       return null;
     };
   }
-  
+
   private carregarDependencias(): void {
     forkJoin({
       campanhas: this.campanhaService.getAll(),
       doadores: this.doadorService.getAll()
-    }).pipe(
-      finalize(() => this.isDependenciesLoading.set(false))
-    ).subscribe({
-      next: ({ campanhas, doadores }) => {
-        const cOptions = campanhas.map(c => ({ label: c.nome, value: c.id }));
-        this.campanhasOptions.set(cOptions);
+    })
+      .pipe(finalize(() => this.isDependenciesLoading.set(false)))
+      .subscribe({
+        next: ({ campanhas, doadores }) => {
+          const cOptions = campanhas.map(c => ({ label: c.nome, value: c.id }));
+          this.campanhasOptions.set(cOptions);
 
-        const dOptions = doadores.map(d => ({ label: `${d.nome} (${d.email})`, value: d.id }));
-        this.doadoresOptions.set([{ label: 'Sem Doador Vinculado', value: '' }, ...dOptions]);
+          const dOptions = doadores.map(d => ({ label: `${d.nome} (${d.email})`, value: d.id }));
+          this.doadoresOptions.set([{ label: 'Sem Doador Vinculado', value: '' }, ...dOptions]);
 
-        this.preencherFormulario();
-      },
-      error: () => {
-        this.toastService.show('error', 'Erro ao carregar campanhas e doadores.');
-      }
-    });
+          this.preencherFormulario();
+        },
+        error: () => {
+          this.toastService.show('error', 'Erro ao carregar campanhas e doadores.');
+        }
+      });
   }
 
   private preencherFormulario(): void {
@@ -96,18 +95,18 @@ export class ItemForm implements OnInit {
       const dataEdit = { ...this.item()! };
       if (dataEdit.dataChegada) dataEdit.dataChegada = dataEdit.dataChegada.split('T')[0];
       if (dataEdit.horaPego && dataEdit.horaPego.includes('T')) {
-          const parts = dataEdit.horaPego.split('T');
-          if(parts.length > 1) {
-              dataEdit.horaPego = parts[1].substring(0, 5); 
-          }
+        const parts = dataEdit.horaPego.split('T');
+        if (parts.length > 1) {
+          dataEdit.horaPego = parts[1].substring(0, 5);
+        }
       }
-      if (!dataEdit.doadorId) dataEdit.doadorId = ''; 
+      if (!dataEdit.doadorId) dataEdit.doadorId = '';
       if (!dataEdit.imagens) dataEdit.imagens = [];
-      
+
       this.form.patchValue(dataEdit);
     }
   }
-  
+
   get controls() { return this.form.controls; }
 
   getErrorMessage(fieldName: string): string {
@@ -120,7 +119,7 @@ export class ItemForm implements OnInit {
     }
     return '';
   }
-  
+
   public handleInvalidImage(erro: string): void {
     this.toastService.show('error', erro);
   }
@@ -128,11 +127,12 @@ export class ItemForm implements OnInit {
   onSubmit(): void {
     if (this.form.valid) {
       const raw = this.form.getRawValue();
-      if (raw.doadorId === '') raw.doadorId = null; 
-      
+      if (raw.doadorId === '') raw.doadorId = null;
+
       this.salvar.emit(raw);
     } else {
       this.form.markAllAsTouched();
+      this.toastService.show('warning', 'Preencha todos os campos obrigatórios corretamente.');
     }
   }
 }

@@ -1,10 +1,11 @@
 import { Component, ChangeDetectionStrategy, input, output, inject, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 
 import { FullscreenModal } from '../../../../components/organisms/fullscreen-modal/fullscreen-modal';
 import { InputComponent } from '../../../../components/atoms/input/input';
 import { Button } from '../../../../components/atoms/button/button';
+import { ToastService } from '../../../../domains/toast/services/toast-service';
 import { ICampanhaVM } from '../../services/campanha.service';
 
 @Component({
@@ -17,25 +18,28 @@ import { ICampanhaVM } from '../../services/campanha.service';
 })
 export class CampanhaForm implements OnInit {
   private fb = inject(FormBuilder);
+  private toastService = inject(ToastService);
 
   campanha = input<ICampanhaVM | null>(null);
-  
+
   fechar = output<void>();
-  salvar = output<any>(); 
+  salvar = output<any>();
 
   form!: FormGroup;
   isEditMode = computed(() => !!this.campanha());
 
   ngOnInit(): void {
-    this.form = this.fb.group({
-      id: [null],
-      nome: ['', [Validators.required, Validators.minLength(3)]],
-      local: ['', Validators.required],
-      dataInicio: ['', Validators.required],
-      
-      dataFim: [''],
-      descricao: [''] 
-    });
+    this.form = this.fb.group(
+      {
+        id: [null],
+        nome: ['', [Validators.required, Validators.minLength(3)]],
+        local: ['', Validators.required],
+        dataInicio: ['', Validators.required],
+        dataFim: [''],
+        descricao: ['']
+      },
+      { validators: this.intervaloDatasValidator }
+    );
 
     if (this.campanha()) {
       const dataEdit = { ...this.campanha()! };
@@ -44,7 +48,16 @@ export class CampanhaForm implements OnInit {
       this.form.patchValue(dataEdit);
     }
   }
-  
+
+  private intervaloDatasValidator(group: AbstractControl): ValidationErrors | null {
+    const inicio = group.get('dataInicio')?.value;
+    const fim = group.get('dataFim')?.value;
+    if (inicio && fim && fim < inicio) {
+      return { dataFimAnterior: true };
+    }
+    return null;
+  }
+
   get controls() { return this.form.controls; }
 
   getErrorMessage(fieldName: string): string {
@@ -52,6 +65,9 @@ export class CampanhaForm implements OnInit {
     if (control?.errors) {
       if (control.errors['required']) return 'Este campo é obrigatório.';
       if (control.errors['minlength']) return `Mínimo de ${control.errors['minlength'].requiredLength} caracteres.`;
+    }
+    if (fieldName === 'dataFim' && this.form.errors?.['dataFimAnterior']) {
+      return 'A data de término não pode ser anterior à data de início.';
     }
     return '';
   }
@@ -61,6 +77,10 @@ export class CampanhaForm implements OnInit {
       this.salvar.emit(this.form.getRawValue());
     } else {
       this.form.markAllAsTouched();
+      const msg = this.form.errors?.['dataFimAnterior']
+        ? 'A data de término não pode ser anterior à data de início.'
+        : 'Preencha todos os campos obrigatórios corretamente.';
+      this.toastService.show('warning', msg);
     }
   }
 }

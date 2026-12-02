@@ -14,53 +14,60 @@ import { ToastService } from '../../domains/toast/services/toast-service';
   selector: 'login',
   standalone: true,
   imports: [
-    FormsModule, 
-    AuthLayout, 
-    InputComponent, 
-    Button, 
-    Heading, 
+    FormsModule,
+    AuthLayout,
+    InputComponent,
+    Button,
+    Heading,
     Link,
-    Loading
+    Loading,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {
   private router = inject(Router);
   private userService = inject(UserService);
   private toast = inject(ToastService);
-  
+
   email = signal('');
   password = signal('');
   isLoading = signal(false);
 
   handleLoginSubmit() {
-    if (!this.email() || !this.password()) {
-      this.toast.show('warning', "Por favor, preencha e-mail e senha.");
+    const emailLimpo = this.email().trim();
+    const senha = this.password();
+
+    if (!emailLimpo || !senha) {
+      this.toast.show('warning', 'Por favor, preencha e-mail e senha.');
+      return;
+    }
+
+    if (!emailLimpo.includes('@') || !emailLimpo.includes('.')) {
+      this.toast.show('warning', 'Informe um endereço de e-mail válido.');
       return;
     }
 
     this.isLoading.set(true);
-    
-    this.userService.login({ 
-      email: this.email(), 
-      senha: this.password() 
-    }).subscribe({
-      next: (response) => {
-        localStorage.setItem('auth_token', response.token);
-        
-        this.userService.refreshUserState(); 
-        
-        this.isLoading.set(false);
-        
-        this.router.navigate(['/dashboard']);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        const mensagemErro = err.error?.erro || "Ocorreu um erro ao fazer login.";
-        this.toast.show('error', mensagemErro);
-      }
-    });
+
+    this.userService
+      .login({
+        email: emailLimpo,
+        senha,
+      })
+      .subscribe({
+        next: (response) => {
+          localStorage.setItem('auth_token', response.token);
+          this.userService.refreshUserState();
+          this.isLoading.set(false);
+          this.router.navigate(['/dashboard']);
+        },
+        error: (err) => {
+          this.isLoading.set(false);
+          const mensagemErro = err.error?.erro || 'Ocorreu um erro ao fazer login.';
+          this.toast.show('error', mensagemErro);
+        },
+      });
   }
 }

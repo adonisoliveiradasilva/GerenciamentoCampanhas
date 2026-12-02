@@ -21,11 +21,11 @@ import { environment } from '../../../environments/environment';
     Button,
     Heading,
     Link,
-    Loading
+    Loading,
   ],
   templateUrl: './esqueceu-senha.html',
   styleUrl: './esqueceu-senha.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EsqueceuSenha {
   private http = inject(HttpClient);
@@ -36,26 +36,35 @@ export class EsqueceuSenha {
   isLoading = signal(false);
 
   handleSubmit() {
-    if (!this.email) {
+    const emailLimpo = this.email.trim();
+
+    if (!emailLimpo) {
       this.toast.show('warning', 'Por favor, informe seu e-mail.');
+      return;
+    }
+
+    if (!emailLimpo.includes('@') || !emailLimpo.includes('.')) {
+      this.toast.show('warning', 'Informe um endereço de e-mail válido.');
       return;
     }
 
     this.isLoading.set(true);
 
-    this.http.post(`${environment.apiUrl || 'http://localhost:5000/api'}/auth/forgot-password`, {
-      email: this.email
-    }).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.toast.show('success', 'Instruções enviadas para o seu e-mail.');
-        this.router.navigate(['/login']);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        const mensagemErro = err.error?.erro || 'Ocorreu ao solicitar a recuperação.';
-        this.toast.show('error', mensagemErro);
-      }
-    });
+    this.http
+      .post(`${environment.apiUrl || 'http://localhost:5000/api'}/auth/forgot-password`, {
+        email: emailLimpo,
+      })
+      .subscribe({
+        next: () => {
+          this.isLoading.set(false);
+          this.toast.show('success', 'Instruções enviadas para o seu e-mail.');
+          this.router.navigate(['/login']);
+        },
+        error: (err) => {
+          this.isLoading.set(false);
+          const mensagemErro = err.error?.erro || 'Ocorreu ao solicitar a recuperação.';
+          this.toast.show('error', mensagemErro);
+        },
+      });
   }
 }

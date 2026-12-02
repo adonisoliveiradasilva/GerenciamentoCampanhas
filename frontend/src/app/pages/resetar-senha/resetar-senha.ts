@@ -21,11 +21,11 @@ import { environment } from '../../../environments/environment';
     Button,
     Heading,
     Link,
-    Loading
+    Loading,
   ],
   templateUrl: './resetar-senha.html',
   styleUrl: './resetar-senha.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResetarSenha implements OnInit {
   private route = inject(ActivatedRoute);
@@ -39,35 +39,56 @@ export class ResetarSenha implements OnInit {
   isLoading = signal(false);
 
   ngOnInit() {
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.subscribe((params) => {
       this.email.set(params['email'] || '');
       this.token.set(params['token'] || '');
     });
   }
 
   handleSubmit() {
-    if (!this.novaSenha()) {
+    const senha = this.novaSenha();
+
+    if (!this.email() || !this.token()) {
+      this.toast.show(
+        'error',
+        'Link de redefinição inválido ou incompleto. Solicite uma nova recuperação de senha.'
+      );
+      return;
+    }
+
+    if (!senha) {
       this.toast.show('warning', 'Por favor, informe a nova senha.');
+      return;
+    }
+
+    const senhaForteRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+    if (!senhaForteRegex.test(senha)) {
+      this.toast.show(
+        'warning',
+        'A senha deve ter no mínimo 8 caracteres, incluindo letra maiúscula, número e caractere especial.'
+      );
       return;
     }
 
     this.isLoading.set(true);
 
-    this.http.post(`${environment.apiUrl || 'http://localhost:5000/api'}/auth/reset-password`, {
-      email: this.email(),
-      token: this.token(),
-      novaSenha: this.novaSenha()
-    }).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.toast.show('success', 'Senha alterada com sucesso!');
-        this.router.navigate(['/login']);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        const mensagemErro = err.error?.erro || 'Erro ao redefinir a senha.';
-        this.toast.show('error', mensagemErro);
-      }
-    });
+    this.http
+      .post(`${environment.apiUrl || 'http://localhost:5000/api'}/auth/reset-password`, {
+        email: this.email(),
+        token: this.token(),
+        novaSenha: senha,
+      })
+      .subscribe({
+        next: () => {
+          this.isLoading.set(false);
+          this.toast.show('success', 'Senha alterada com sucesso!');
+          this.router.navigate(['/login']);
+        },
+        error: (err) => {
+          this.isLoading.set(false);
+          const mensagemErro = err.error?.erro || 'Erro ao redefinir a senha.';
+          this.toast.show('error', mensagemErro);
+        },
+      });
   }
 }
