@@ -113,8 +113,8 @@ Siga os passos abaixo na primeira vez que clonar o repositório na sua máquina:
 
 1. **Configurar as Variáveis de Ambiente (Banco de Dados e E-mail):**
    - Navegue até a pasta `backend/` (onde está o arquivo `.env.example`).
-   - Crie uma cópia chamada `.env` (não suba esse arquivo para o GitHub, ele já está protegido no `.gitignore`).
-   - Preencha os dados do PostgreSQL, chave JWT e as configurações do servidor SMTP (para envio de e-mails):
+   - Crie uma cópia chamada `.env`.
+   - Preencha os dados do PostgreSQL e as configurações do servidor SMTP (para envio de e-mails):
 
      ```env
      # Configurações do Banco
@@ -276,5 +276,3 @@ Senha:  123456
 
 - **Adonis Oliveira da Silva**
 - **Caique Leite**
-
-*Desenvolvido para a disciplina de Projeto Integrador II — UFOP (2026).*
